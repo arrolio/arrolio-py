@@ -36,9 +36,13 @@ jobs:
           pattern: wheels-*
           path: dist
           merge-multiple: true
+      # Trusted publishing (OIDC, the `pypi` environment's registered
+      # publisher) instead of an API token, so every wheel is published with
+      # a PyPI provenance attestation binding it to this workflow run
+      # (arrolio-python#8).
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
+          attestations: true
 
   verify:
     needs: publish
