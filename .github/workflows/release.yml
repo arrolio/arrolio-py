@@ -44,6 +44,9 @@ jobs:
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
           password: ${{ secrets.PYPI_API_TOKEN }}
+          # A re-dispatched release (e.g. after one wheel job was cancelled)
+          # uploads only the wheels PyPI does not have yet.
+          skip-existing: true
 
   verify:
     needs: publish
