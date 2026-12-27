@@ -2,8 +2,10 @@ name: Release
 
 # Publishing uses the repository's PYPI_API_TOKEN secret (owner-side PyPI
 # API token) because the pypi.org trusted-publisher registration is not
-# configured for this repository yet. Once the trusted publisher exists,
-# remove the password input to switch to OIDC.
+# configured for this repository yet. Once the trusted publisher exists
+# (GitHub, arrolio/arrolio-python, workflow release.yml, environment pypi),
+# remove the password input and set `attestations: true` to switch to OIDC
+# publishing with provenance attestations (arrolio-python#8).
 #
 # Wheels only: each platform wheel VENDORS the libarrolio cdylib built
 # from the arrolio-rs commit in arrolio-rs-version.txt; wheels.yml stages
@@ -36,13 +38,12 @@ jobs:
           pattern: wheels-*
           path: dist
           merge-multiple: true
-      # Trusted publishing (OIDC, the `pypi` environment's registered
-      # publisher) instead of an API token, so every wheel is published with
-      # a PyPI provenance attestation binding it to this workflow run
-      # (arrolio-python#8).
+      # API token: the pypi.org trusted-publisher registration is not
+      # configured for this repository yet, so provenance attestations
+      # (which need OIDC) wait on it — arrolio-python#8.
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          attestations: true
+          password: ${{ secrets.PYPI_API_TOKEN }}
 
   verify:
     needs: publish
