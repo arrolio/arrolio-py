@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 import arrolio
-from arrolio import ArrolioError, Flavor, Metadata, Pipeline
+from arrolio import ArrolioError, BatchItemError, Flavor, Metadata, Pipeline
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 FLAVOR_DIR = FIXTURES
@@ -151,3 +151,36 @@ def test_model_language_and_validation() -> None:
         "schema_version": "0.1.0",
         "kind": "content",
     }
+
+
+def test_batch_matches_single_calls(xml: str, flavor: Flavor) -> None:
+    xmls = [xml] * 6
+    single_layout = arrolio.layout_json(xml, flavor)
+    single_pdf = arrolio.render_pdf(xml, flavor)
+
+    assert arrolio.layout_many(xmls, flavor, workers=1) == [single_layout] * 6
+    assert arrolio.layout_many(xmls, flavor, workers=4) == [single_layout] * 6
+    assert arrolio.render_many(xmls, flavor, workers=1) == [single_pdf] * 6
+    assert arrolio.render_many(xmls, flavor, workers=4) == [single_pdf] * 6
+    assert arrolio.render_many(xmls, flavor) == [single_pdf] * 6
+
+    with Pipeline(flavor) as pipeline:
+        assert pipeline.layout_json_many(xmls, workers=4) == [single_layout] * 6
+        assert pipeline.render_pdf_many(xmls, workers=4) == [single_pdf] * 6
+
+    assert arrolio.layout_many([], flavor) == []
+    assert arrolio.render_many([], flavor) == []
+    assert arrolio.render_many(iter([xml]), flavor, workers=8) == [single_pdf]
+
+
+def test_batch_errors_carry_the_document_index(xml: str, flavor: Flavor) -> None:
+    for workers in (1, 4):
+        with pytest.raises(BatchItemError) as excinfo:
+            arrolio.render_many([xml, "<not-xml", xml], flavor, workers=workers)
+        assert excinfo.value.index == 1
+        assert excinfo.value.code
+        assert isinstance(excinfo.value.cause, ArrolioError)
+        assert "document 1" in str(excinfo.value)
+
+    with pytest.raises(ValueError):
+        arrolio.render_many([xml], flavor, workers=0)

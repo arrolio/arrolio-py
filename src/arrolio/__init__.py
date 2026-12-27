@@ -11,10 +11,13 @@ ABI (the same Rust engine as the CLI, WebAssembly, Ruby and Rust runtimes).
 
     with arrolio.Pipeline(flavor, metadata=arrolio.Metadata(title="Sample")) as p:
         layout = p.layout_json(xml)
+
+    pdfs = arrolio.render_many([xml1, xml2, xml3], flavor, workers=4)
 """
 
 from ._ffi import (
     ArrolioError,
+    BatchItemError,
     Flavor,
     Metadata,
     Pipeline,
@@ -24,9 +27,11 @@ from ._ffi import (
     engine_version,
     format_model_language,
     layout_json,
+    layout_many,
     pps_json,
     render_epub,
     render_html,
+    render_many,
     render_pdf,
     render_svg_pages,
     validate_json,
@@ -42,6 +47,7 @@ except PackageNotFoundError:  # running from a source checkout
 
 __all__ = [
     "ArrolioError",
+    "BatchItemError",
     "Flavor",
     "Metadata",
     "Pipeline",
@@ -51,9 +57,11 @@ __all__ = [
     "engine_version",
     "format_model_language",
     "layout_json",
+    "layout_many",
     "pps_json",
     "render_epub",
     "render_html",
+    "render_many",
     "render_pdf",
     "render_svg_pages",
     "validate_json",
