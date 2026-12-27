@@ -165,3 +165,9 @@ jobs:
 
       - name: Replay the tests through the published wheel
         run: python3 -m pytest tests -q
+
+      # arrolio-python#12: the batch API scaling through the published wheel
+      # (Linux leg; the script exits non-zero when worker outputs differ).
+      - name: Parallel batch benchmark through the published wheel
+        if: matrix.os == 'ubuntu-22.04'
+        run: python3 scripts/benchmark_parallel.py 200 3

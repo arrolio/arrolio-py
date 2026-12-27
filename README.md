@@ -25,17 +25,27 @@ with arrolio.Pipeline(
 ) as pipeline:
     layout = pipeline.layout_json(xml)
     pdf = pipeline.render_pdf(xml)
+    pdfs = pipeline.render_pdf_many([xml1, xml2, xml3], workers=4)
 ```
+
+Batch calls (`layout_many`, `render_many`, and `Pipeline.layout_json_many` /
+`Pipeline.render_pdf_many`) run every document through one loaded pipeline on
+a thread pool of `workers` threads (default: one per CPU — ctypes releases
+the GIL for the engine call). Results come back in input order and are
+byte-identical to the single-document calls; a failing document raises
+`BatchItemError` with its `index` in the input and the engine error as
+`cause`. `scripts/benchmark_parallel.py` measures the scaling.
 
 Entry points: `layout_json`, `pps_json`, `diagnostics_json`,
 `content_json`, `render_pdf`, `render_svg_pages`, `render_html`,
-`render_epub`, `validate_json`, `detect_dialect`,
-`format_model_language`, `engine_version`.
+`render_epub`, `layout_many`, `render_many`, `validate_json`,
+`detect_dialect`, `format_model_language`, `engine_version`.
 
 Types: `Flavor` (in-memory layout specification, or a flavor directory
 path accepted anywhere a `Flavor` is), `Metadata` (document metadata),
 `Pipeline` (a loaded flavor reused across calls, context manager),
-`ArrolioError`.
+`ArrolioError`, `BatchItemError` (a batch call failed on one document:
+`index` + `cause`).
 
 Keyword options on every entry point and `Pipeline`: `input_path`,
 `extra_image_dirs`, `logo_path`, `strict`, `max_passes`, `metadata`,

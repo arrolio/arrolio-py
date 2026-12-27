@@ -20,6 +20,7 @@ import json
 import os
 import sys
 from collections.abc import Iterable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Union
@@ -35,6 +36,31 @@ class ArrolioError(RuntimeError):
     def __init__(self, message: str, code: int = 1) -> None:
         super().__init__(message)
         self.code = code
+
+
+class BatchItemError(ArrolioError):
+    """A batch call failed on one document.
+
+    ``index`` is the document's position in the input and ``cause`` the
+    engine error; results before ``index`` are discarded.
+    """
+
+    def __init__(self, index: int, cause: ArrolioError) -> None:
+        super().__init__(f"document {index}: {cause}", cause.code)
+        self.index = index
+        self.cause = cause
+
+
+def default_workers() -> int:
+    """The default worker count of batch calls: one thread per CPU."""
+    return os.cpu_count() or 1
+
+
+def _batch_workers(workers: int | None, documents: int) -> int:
+    count = default_workers() if workers is None else int(workers)
+    if count < 1:
+        raise ValueError("workers must be at least 1")
+    return min(count, documents)
 
 
 @dataclass(frozen=True)
@@ -334,6 +360,47 @@ class Pipeline:
         _check(self._lib, code)
         return _take_buffer(self._lib, buf)
 
+    def _call_many(
+        self, name: str, xmls: Iterable[str], workers: int | None
+    ) -> list[bytes]:
+        documents = list(xmls)
+        if not documents:
+            return []
+
+        def run_one(item: tuple[int, str]) -> bytes:
+            index, xml = item
+            try:
+                return self._call(name, xml)
+            except ArrolioError as error:
+                raise BatchItemError(index, error) from error
+
+        # ctypes releases the GIL for the duration of the C call and the
+        # engine's last-error slot is thread-local, so documents render
+        # concurrently on one loaded pipeline; the executor keeps the
+        # results in input order.
+        count = _batch_workers(workers, len(documents))
+        if count == 1:
+            return [run_one(item) for item in enumerate(documents)]
+        with ThreadPoolExecutor(
+            max_workers=count, thread_name_prefix="arrolio"
+        ) as pool:
+            return list(pool.map(run_one, enumerate(documents)))
+
+    def layout_json_many(
+        self, xmls: Iterable[str], *, workers: int | None = None
+    ) -> list[str]:
+        """Canonical PSM ``layout.json`` artifact per document, in input order."""
+        return [
+            data.decode("utf-8")
+            for data in self._call_many("arrolio_pipeline_layout_json", xmls, workers)
+        ]
+
+    def render_pdf_many(
+        self, xmls: Iterable[str], *, workers: int | None = None
+    ) -> list[bytes]:
+        """Multi-page PDF bytes per document, in input order."""
+        return self._call_many("arrolio_pipeline_render_pdf", xmls, workers)
+
     def layout_json(self, xml: str) -> str:
         """Canonical PSM ``layout.json`` artifact."""
         return self._call("arrolio_pipeline_layout_json", xml).decode("utf-8")
@@ -525,6 +592,72 @@ def render_pdf(
         conformance=conformance,
     ) as pipeline:
         return pipeline.render_pdf(xml)
+
+
+def layout_many(
+    xmls: Iterable[str],
+    flavor: FlavorArg,
+    *,
+    workers: int | None = None,
+    input_path: StrPath | None = None,
+    extra_image_dirs: Iterable[StrPath] = (),
+    logo_path: StrPath | None = None,
+    strict: bool = False,
+    max_passes: int | None = None,
+    metadata: MetadataArg | None = None,
+    conformance: str | None = None,
+) -> list[str]:
+    """Lays out every document through one loaded pipeline, in input order.
+
+    Documents run on a thread pool of ``workers`` threads (default: one per
+    CPU) sharing the loaded flavor pipeline; each result equals the matching
+    :func:`layout_json` call. A failing document raises
+    :class:`BatchItemError` carrying its ``index``.
+    """
+    with Pipeline(
+        flavor,
+        input_path=input_path,
+        extra_image_dirs=extra_image_dirs,
+        logo_path=logo_path,
+        strict=strict,
+        max_passes=max_passes,
+        metadata=metadata,
+        conformance=conformance,
+    ) as pipeline:
+        return pipeline.layout_json_many(xmls, workers=workers)
+
+
+def render_many(
+    xmls: Iterable[str],
+    flavor: FlavorArg,
+    *,
+    workers: int | None = None,
+    input_path: StrPath | None = None,
+    extra_image_dirs: Iterable[StrPath] = (),
+    logo_path: StrPath | None = None,
+    strict: bool = False,
+    max_passes: int | None = None,
+    metadata: MetadataArg | None = None,
+    conformance: str | None = None,
+) -> list[bytes]:
+    """Renders every document to PDF through one loaded pipeline, in input order.
+
+    Documents run on a thread pool of ``workers`` threads (default: one per
+    CPU) sharing the loaded flavor pipeline; each result equals the matching
+    :func:`render_pdf` call. A failing document raises
+    :class:`BatchItemError` carrying its ``index``.
+    """
+    with Pipeline(
+        flavor,
+        input_path=input_path,
+        extra_image_dirs=extra_image_dirs,
+        logo_path=logo_path,
+        strict=strict,
+        max_passes=max_passes,
+        metadata=metadata,
+        conformance=conformance,
+    ) as pipeline:
+        return pipeline.render_pdf_many(xmls, workers=workers)
 
 
 def render_svg_pages(
