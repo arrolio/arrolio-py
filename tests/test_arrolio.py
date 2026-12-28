@@ -6,6 +6,7 @@ are replayed by the PyPI audit job against the published wheel.
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -184,3 +185,32 @@ def test_batch_errors_carry_the_document_index(xml: str, flavor: Flavor) -> None
 
     with pytest.raises(ValueError):
         arrolio.render_many([xml], flavor, workers=0)
+
+
+def test_compile_css_returns_layout_spec_and_diagnostics() -> None:
+    css = "@page { size: A4; margin: 20mm; } p { font-size: 11pt; }"
+    result = arrolio.compile_css(css)
+    assert result["layout_spec"]["schema"] == "arrolio.layoutspec"
+    assert "body" in result["layout_spec"]["page_masters"]
+    assert result["diagnostics"]["diagnostics"] == []
+    assert arrolio.compile_css(css) == result
+
+    bad = arrolio.compile_css("p { background: red; }")
+    assert bad["diagnostics"]["diagnostics"]
+
+
+def test_streamed_projections(xml: str, flavor: Flavor) -> None:
+    html = arrolio.render_html_reflowable(xml, flavor)
+    assert html.startswith("<!DOCTYPE html>")
+    assert "position: absolute" not in html
+
+    epub = arrolio.render_epub_reflowable(xml, flavor)
+    assert epub.startswith(b"PK")
+
+    manifest = json.loads(arrolio.render_webpub(xml, flavor))
+    assert manifest["readingOrder"][0]["href"] == "content.xhtml"
+
+    with Pipeline(flavor) as pipeline:
+        assert pipeline.render_html_reflowable(xml) == html
+        assert pipeline.render_epub_reflowable(xml) == epub
+        assert json.loads(pipeline.render_webpub(xml)) == manifest

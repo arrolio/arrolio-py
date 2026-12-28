@@ -21,6 +21,7 @@ from ._ffi import (
     Flavor,
     Metadata,
     Pipeline,
+    compile_css,
     content_json,
     detect_dialect,
     diagnostics_json,
@@ -30,10 +31,13 @@ from ._ffi import (
     layout_many,
     pps_json,
     render_epub,
+    render_epub_reflowable,
     render_html,
+    render_html_reflowable,
     render_many,
     render_pdf,
     render_svg_pages,
+    render_webpub,
     validate_json,
 )
 

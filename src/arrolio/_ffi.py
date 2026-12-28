@@ -124,11 +124,15 @@ _LAYOUT_FUNCTIONS = (
     "arrolio_render_svg_pages",
     "arrolio_render_html",
     "arrolio_render_epub",
+    "arrolio_render_html_reflowable",
+    "arrolio_render_epub_reflowable",
+    "arrolio_render_webpub",
 )
 _TEXT_FUNCTIONS = (
     "arrolio_validate_json",
     "arrolio_detect_dialect",
     "arrolio_format_model_language",
+    "arrolio_compile_css",
 )
 _PIPELINE_FUNCTIONS = tuple(
     name.replace("arrolio_", "arrolio_pipeline_", 1) for name in _LAYOUT_FUNCTIONS
@@ -435,6 +439,18 @@ class Pipeline:
         """Fixed-layout EPUB 3 bytes."""
         return self._call("arrolio_pipeline_render_epub", xml)
 
+    def render_html_reflowable(self, xml: str) -> str:
+        """Reflowable HTML5 document (Content + CSS projection)."""
+        return self._call("arrolio_pipeline_render_html_reflowable", xml).decode("utf-8")
+
+    def render_epub_reflowable(self, xml: str) -> bytes:
+        """Reflowable EPUB 3 bytes (Content + CSS projection)."""
+        return self._call("arrolio_pipeline_render_epub_reflowable", xml)
+
+    def render_webpub(self, xml: str) -> str:
+        """Web Publication manifest JSON for the streamed publication."""
+        return self._call("arrolio_pipeline_render_webpub", xml).decode("utf-8")
+
     def close(self) -> None:
         """Releases the native pipeline handle."""
         if self._handle:
@@ -736,6 +752,90 @@ def render_epub(
         conformance=conformance,
     ) as pipeline:
         return pipeline.render_epub(xml)
+
+
+def render_html_reflowable(
+    xml: str,
+    flavor: FlavorArg,
+    *,
+    input_path: StrPath | None = None,
+    extra_image_dirs: Iterable[StrPath] = (),
+    logo_path: StrPath | None = None,
+    strict: bool = False,
+    max_passes: int | None = None,
+    metadata: MetadataArg | None = None,
+    conformance: str | None = None,
+) -> str:
+    """Renders the flavor pipeline as a reflowable HTML5 document."""
+    with Pipeline(
+        flavor,
+        input_path=input_path,
+        extra_image_dirs=extra_image_dirs,
+        logo_path=logo_path,
+        strict=strict,
+        max_passes=max_passes,
+        metadata=metadata,
+        conformance=conformance,
+    ) as pipeline:
+        return pipeline.render_html_reflowable(xml)
+
+
+def render_epub_reflowable(
+    xml: str,
+    flavor: FlavorArg,
+    *,
+    input_path: StrPath | None = None,
+    extra_image_dirs: Iterable[StrPath] = (),
+    logo_path: StrPath | None = None,
+    strict: bool = False,
+    max_passes: int | None = None,
+    metadata: MetadataArg | None = None,
+    conformance: str | None = None,
+) -> bytes:
+    """Packages the flavor pipeline as a reflowable EPUB 3."""
+    with Pipeline(
+        flavor,
+        input_path=input_path,
+        extra_image_dirs=extra_image_dirs,
+        logo_path=logo_path,
+        strict=strict,
+        max_passes=max_passes,
+        metadata=metadata,
+        conformance=conformance,
+    ) as pipeline:
+        return pipeline.render_epub_reflowable(xml)
+
+
+def render_webpub(
+    xml: str,
+    flavor: FlavorArg,
+    *,
+    input_path: StrPath | None = None,
+    extra_image_dirs: Iterable[StrPath] = (),
+    logo_path: StrPath | None = None,
+    strict: bool = False,
+    max_passes: int | None = None,
+    metadata: MetadataArg | None = None,
+    conformance: str | None = None,
+) -> str:
+    """Renders the Web Publication manifest JSON for the flavor pipeline."""
+    with Pipeline(
+        flavor,
+        input_path=input_path,
+        extra_image_dirs=extra_image_dirs,
+        logo_path=logo_path,
+        strict=strict,
+        max_passes=max_passes,
+        metadata=metadata,
+        conformance=conformance,
+    ) as pipeline:
+        return pipeline.render_webpub(xml)
+
+
+def compile_css(css: str) -> dict[str, Any]:
+    """Compiles CSS Paged Media; returns ``{layout_spec, diagnostics}``."""
+    raw = _call_text(_load(), "arrolio_compile_css", css)
+    return json.loads(raw.decode("utf-8"))
 
 
 def validate_json(text: str) -> dict[str, str]:
