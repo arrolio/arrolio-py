@@ -66,7 +66,7 @@ def main(argv: list[str]) -> int:
 
     reference = outputs["sequential"]
     report = {
-        "tool": "arrolio-python-parallel-benchmark",
+        "tool": "arrolio-py-parallel-benchmark",
         "arrolio": arrolio.engine_version(),
         "python": platform.python_version(),
         "cpus": os.cpu_count(),
