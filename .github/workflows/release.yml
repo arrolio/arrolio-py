@@ -1,11 +1,10 @@
 name: Release
 
-# Publishing uses the repository's PYPI_API_TOKEN secret (owner-side PyPI
-# API token) because the pypi.org trusted-publisher registration is not
-# configured for this repository yet. Once the trusted publisher exists
-# (GitHub, arrolio/arrolio-python, workflow release.yml, environment pypi),
-# remove the password input and set `attestations: true` to switch to OIDC
-# publishing with provenance attestations (arrolio-python#8).
+# Publishing uses PyPI Trusted Publishing (OIDC): the trusted publisher
+# registered on pypi.org is GitHub repository arrolio/arrolio-py, workflow
+# release.yml, environment release. No long-lived API token is used — the
+# publish job exchanges the GitHub OIDC token for a short-lived PyPI token
+# and uploads PEP 740 provenance attestations.
 #
 # Wheels only: each platform wheel VENDORS the libarrolio cdylib built
 # from the arrolio-rs commit in arrolio-rs-version.txt; wheels.yml stages
@@ -29,7 +28,7 @@ jobs:
     needs: wheels
     if: ${{ !cancelled() && needs.wheels.result != 'skipped' }}
     runs-on: ubuntu-latest
-    environment: pypi
+    environment: release
     permissions:
       id-token: write
     steps:
@@ -38,12 +37,11 @@ jobs:
           pattern: wheels-*
           path: dist
           merge-multiple: true
-      # API token: the pypi.org trusted-publisher registration is not
-      # configured for this repository yet, so provenance attestations
-      # (which need OIDC) wait on it — arrolio-python#8.
+      # PyPI Trusted Publishing (arrolio/arrolio-py, release.yml,
+      # environment release) — OIDC only, no password.
       - uses: pypa/gh-action-pypi-publish@release/v1
         with:
-          password: ${{ secrets.PYPI_API_TOKEN }}
+          attestations: true
           # A re-dispatched release (e.g. after one wheel job was cancelled)
           # uploads only the wheels PyPI does not have yet.
           skip-existing: true
@@ -166,7 +164,7 @@ jobs:
       - name: Replay the tests through the published wheel
         run: python3 -m pytest tests -q
 
-      # arrolio-python#12: the batch API scaling through the published wheel
+      # arrolio-py#12: the batch API scaling through the published wheel
       # (Linux leg; the script exits non-zero when worker outputs differ).
       - name: Parallel batch benchmark through the published wheel
         if: matrix.os == 'ubuntu-22.04'

@@ -1,7 +1,7 @@
 # arrolio (Python)
 
 Python runtime for the Arrolio paged-media engine
-(https://github.com/arrolio/arrolio-python). The wheel vendors the
+(https://github.com/arrolio/arrolio-py). The wheel vendors the
 `libarrolio` C ABI cdylib built from the pinned `arrolio/arrolio-rs`
 engine (libleptris linked statically) and calls it through ctypes — no
 compiler or Rust toolchain is needed at install time.
