@@ -103,7 +103,9 @@ def test_signed_manifest_with_invalid_signature_is_reported() -> None:
         "signature": base64.b64encode(b"not-a-signature").decode("ascii"),
     }
     # manifest_id covers the payload before signature; recompute for this manifest
-    unsigned = {key: value for key, value in manifest.items() if key not in {"signature", "manifest_id"}}
+    unsigned = {
+        key: value for key, value in manifest.items() if key not in {"signature", "manifest_id"}
+    }
     canonical = json.dumps(
         unsigned, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     ).encode("utf-8")
