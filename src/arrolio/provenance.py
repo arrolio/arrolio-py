@@ -146,7 +146,7 @@ def verify_provenance(pdf: bytes | bytearray | str | Path) -> ProvenanceVerifica
         key: value for key, value in manifest.items() if key != "signature"
     }
     signature_valid = False
-    if signed:
+    if isinstance(signature, dict):
         signature_valid = _verify_openssl(
             _canonical_json(payload_without_signature), signature
         )
