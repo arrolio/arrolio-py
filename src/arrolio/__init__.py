@@ -40,6 +40,14 @@ from ._ffi import (
     render_webpub,
     validate_json,
 )
+from .provenance import ProvenanceError, extract_manifest, verify_provenance
+from .types import (
+    ConformanceProfile,
+    Diagnostic,
+    DiagnosticsReport,
+    ProvenanceVerification,
+    conformance_profiles,
+)
 
 try:
     from importlib.metadata import PackageNotFoundError
@@ -73,5 +81,13 @@ __all__ = [
     "render_svg_pages",
     "render_webpub",
     "validate_json",
+    "ConformanceProfile",
+    "Diagnostic",
+    "DiagnosticsReport",
+    "ProvenanceError",
+    "ProvenanceVerification",
+    "conformance_profiles",
+    "extract_manifest",
+    "verify_provenance",
     "__version__",
 ]

@@ -39,7 +39,17 @@ byte-identical to the single-document calls; a failing document raises
 Entry points: `layout_json`, `pps_json`, `diagnostics_json`,
 `content_json`, `render_pdf`, `render_svg_pages`, `render_html`,
 `render_epub`, `layout_many`, `render_many`, `validate_json`,
-`detect_dialect`, `format_model_language`, `engine_version`.
+`detect_dialect`, `format_model_language`, `compile_css`, `engine_version`.
+
+SOTA 2027 surface: `ConformanceProfile` / `conformance_profiles()` enumerate
+the PDF/A-4, PDF/UA-2 and WTPDF profiles accepted by `conformance=`;
+`Diagnostic` / `DiagnosticsReport` provide typed diagnostics;
+`extract_manifest()` and `verify_provenance()` read and verify the embedded
+C2PA-style `arrolio-provenance.json` manifest (manifest id + OpenSSL
+signature when the `openssl` CLI is available); `ProvenanceError` is the
+typed failure for missing/malformed manifests. `scripts/golden_corpus.py`
+replays the shared cross-runtime corpus against the committed golden
+manifest when `ARROLIO_CROSS_RUNTIME_DIR` points at the corpus checkout.
 
 Types: `Flavor` (in-memory layout specification, or a flavor directory
 path accepted anywhere a `Flavor` is), `Metadata` (document metadata),
