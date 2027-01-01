@@ -128,6 +128,10 @@ _LAYOUT_FUNCTIONS = (
     "arrolio_render_epub_reflowable",
     "arrolio_render_webpub",
 )
+_STREAM_FUNCTIONS = (
+    "arrolio_layout_stream_events",
+    "arrolio_layout_stream_pdf",
+)
 _TEXT_FUNCTIONS = (
     "arrolio_validate_json",
     "arrolio_detect_dialect",
@@ -188,7 +192,7 @@ def _load() -> ctypes.CDLL:
     lib.arrolio_last_error.argtypes = []
     lib.arrolio_buffer_free.argtypes = [_ArrolioBuffer]
     lib.arrolio_buffer_free.restype = None
-    for name in _LAYOUT_FUNCTIONS:
+    for name in _LAYOUT_FUNCTIONS + _STREAM_FUNCTIONS:
         fn = getattr(lib, name)
         fn.argtypes = [
             ctypes.c_char_p,
@@ -608,6 +612,73 @@ def render_pdf(
         conformance=conformance,
     ) as pipeline:
         return pipeline.render_pdf(xml)
+
+
+def layout_stream_events(
+    events_jsonl: str,
+    flavor: FlavorArg,
+    *,
+    input_path: StrPath | None = None,
+    extra_image_dirs: Iterable[StrPath] = (),
+    logo_path: StrPath | None = None,
+    strict: bool = False,
+    max_passes: int | None = None,
+    metadata: MetadataArg | None = None,
+    conformance: str | None = None,
+) -> str:
+    """Runs a ``arrolio.layout_stream`` v1 session from JSON Lines events.
+
+    Returns canonical PageEvent JSON Lines (ending with ``stream.end``).
+    """
+    lib = _load()
+    flavor_dir, options_json = _prepare(
+        flavor,
+        input_path=input_path,
+        extra_image_dirs=extra_image_dirs,
+        logo_path=logo_path,
+        strict=strict,
+        max_passes=max_passes,
+        metadata=metadata,
+        conformance=conformance,
+    )
+    buf = _ArrolioBuffer()
+    code = lib.arrolio_layout_stream_events(
+        _encode(events_jsonl), _encode(flavor_dir), options_json, ctypes.byref(buf)
+    )
+    _check(lib, code)
+    return _take_buffer(lib, buf).decode("utf-8")
+
+
+def layout_stream_pdf(
+    events_jsonl: str,
+    flavor: FlavorArg,
+    *,
+    input_path: StrPath | None = None,
+    extra_image_dirs: Iterable[StrPath] = (),
+    logo_path: StrPath | None = None,
+    strict: bool = False,
+    max_passes: int | None = None,
+    metadata: MetadataArg | None = None,
+    conformance: str | None = None,
+) -> bytes:
+    """Runs a ``arrolio.layout_stream`` v1 session and returns the PDF bytes."""
+    lib = _load()
+    flavor_dir, options_json = _prepare(
+        flavor,
+        input_path=input_path,
+        extra_image_dirs=extra_image_dirs,
+        logo_path=logo_path,
+        strict=strict,
+        max_passes=max_passes,
+        metadata=metadata,
+        conformance=conformance,
+    )
+    buf = _ArrolioBuffer()
+    code = lib.arrolio_layout_stream_pdf(
+        _encode(events_jsonl), _encode(flavor_dir), options_json, ctypes.byref(buf)
+    )
+    _check(lib, code)
+    return _take_buffer(lib, buf)
 
 
 def layout_many(
