@@ -132,6 +132,15 @@ _STREAM_FUNCTIONS = (
     "arrolio_layout_stream_events",
     "arrolio_layout_stream_pdf",
 )
+_IDML_BYTE_FUNCTIONS = (
+    "arrolio_idml_frame_json",
+    "arrolio_idml_frame_pdf",
+)
+_IDML_TEXT_FUNCTIONS = ("arrolio_idml_frame_export",)
+_FO_FUNCTIONS = (
+    "arrolio_render_fo_pdf",
+    "arrolio_render_fo_pdf_report",
+)
 _TEXT_FUNCTIONS = (
     "arrolio_validate_json",
     "arrolio_detect_dialect",
@@ -204,6 +213,26 @@ def _load() -> ctypes.CDLL:
     for name in _TEXT_FUNCTIONS:
         fn = getattr(lib, name)
         fn.argtypes = [ctypes.c_char_p, ctypes.POINTER(_ArrolioBuffer)]
+        fn.restype = ctypes.c_int
+    for name in _IDML_BYTE_FUNCTIONS:
+        fn = getattr(lib, name)
+        fn.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_size_t,
+            ctypes.POINTER(_ArrolioBuffer),
+        ]
+        fn.restype = ctypes.c_int
+    for name in _IDML_TEXT_FUNCTIONS:
+        fn = getattr(lib, name)
+        fn.argtypes = [ctypes.c_char_p, ctypes.POINTER(_ArrolioBuffer)]
+        fn.restype = ctypes.c_int
+    for name in _FO_FUNCTIONS:
+        fn = getattr(lib, name)
+        fn.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_char_p,
+            ctypes.POINTER(_ArrolioBuffer),
+        ]
         fn.restype = ctypes.c_int
     lib.arrolio_pipeline_new.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
     lib.arrolio_pipeline_new.restype = ctypes.c_void_p
@@ -679,6 +708,154 @@ def layout_stream_pdf(
     )
     _check(lib, code)
     return _take_buffer(lib, buf)
+
+
+def _fo_payload(
+    *,
+    base_dir: StrPath | None = None,
+    font_dirs: Iterable[StrPath] = (),
+    font_paths: Mapping[str, StrPath] | None = None,
+    page_master: str | None = None,
+    metadata: MetadataArg | None = None,
+    profile: str | None = None,
+    icc_profile_path: StrPath | None = None,
+    output_condition: str | None = None,
+    metadata_date: str | None = None,
+    emit_layout_stream: bool = False,
+) -> bytes | None:
+    payload: dict[str, Any] = {}
+    if base_dir is not None:
+        payload["base_dir"] = os.fspath(base_dir)
+    directories = [os.fspath(directory) for directory in font_dirs]
+    if directories:
+        payload["font_dirs"] = directories
+    if font_paths:
+        payload["font_paths"] = {
+            str(name): os.fspath(path) for name, path in font_paths.items()
+        }
+    if page_master is not None:
+        payload["page_master"] = page_master
+    if metadata is not None:
+        payload["metadata"] = _metadata_payload(metadata)
+    if profile is not None:
+        payload["profile"] = profile
+    if icc_profile_path is not None:
+        payload["icc_profile_path"] = os.fspath(icc_profile_path)
+    if output_condition is not None:
+        payload["output_condition"] = output_condition
+    if metadata_date is not None:
+        payload["metadata_date"] = metadata_date
+    if emit_layout_stream:
+        payload["emit_layout_stream"] = True
+    return _encode(json.dumps(payload)) if payload else None
+
+
+def render_fo_pdf(
+    fo_xml: str,
+    *,
+    base_dir: StrPath | None = None,
+    font_dirs: Iterable[StrPath] = (),
+    font_paths: Mapping[str, StrPath] | None = None,
+    page_master: str | None = None,
+    metadata: MetadataArg | None = None,
+    profile: str | None = None,
+    icc_profile_path: StrPath | None = None,
+    output_condition: str | None = None,
+    metadata_date: str | None = None,
+    emit_layout_stream: bool = False,
+) -> bytes:
+    """Renders XSL-FO 1.1 XML directly to PDF bytes (pure Rust, no JVM)."""
+    lib = _load()
+    buf = _ArrolioBuffer()
+    code = lib.arrolio_render_fo_pdf(
+        _encode(fo_xml),
+        _fo_payload(
+            base_dir=base_dir,
+            font_dirs=font_dirs,
+            font_paths=font_paths,
+            page_master=page_master,
+            metadata=metadata,
+            profile=profile,
+            icc_profile_path=icc_profile_path,
+            output_condition=output_condition,
+            metadata_date=metadata_date,
+            emit_layout_stream=emit_layout_stream,
+        ),
+        ctypes.byref(buf),
+    )
+    _check(lib, code)
+    return _take_buffer(lib, buf)
+
+
+def render_fo_pdf_report(
+    fo_xml: str,
+    *,
+    base_dir: StrPath | None = None,
+    font_dirs: Iterable[StrPath] = (),
+    font_paths: Mapping[str, StrPath] | None = None,
+    page_master: str | None = None,
+    metadata: MetadataArg | None = None,
+    profile: str | None = None,
+    icc_profile_path: StrPath | None = None,
+    output_condition: str | None = None,
+    metadata_date: str | None = None,
+    emit_layout_stream: bool = False,
+) -> str:
+    """Renders FO XML and returns the canonical JSON report (digest, diagnostics)."""
+    lib = _load()
+    buf = _ArrolioBuffer()
+    code = lib.arrolio_render_fo_pdf_report(
+        _encode(fo_xml),
+        _fo_payload(
+            base_dir=base_dir,
+            font_dirs=font_dirs,
+            font_paths=font_paths,
+            page_master=page_master,
+            metadata=metadata,
+            profile=profile,
+            icc_profile_path=icc_profile_path,
+            output_condition=output_condition,
+            metadata_date=metadata_date,
+            emit_layout_stream=emit_layout_stream,
+        ),
+        ctypes.byref(buf),
+    )
+    _check(lib, code)
+    return _take_buffer(lib, buf).decode("utf-8")
+
+
+def idml_frame_json(data: bytes) -> str:
+    """Parses IDML package bytes into canonical frame document JSON."""
+    lib = _load()
+    raw = bytes(data)
+    buf = _ArrolioBuffer()
+    code = lib.arrolio_idml_frame_json(raw, len(raw), ctypes.byref(buf))
+    _check(lib, code)
+    return _take_buffer(lib, buf).decode("utf-8")
+
+
+def idml_frame_export(frame_json: str) -> bytes:
+    """Exports canonical frame document JSON as deterministic IDML bytes."""
+    lib = _load()
+    buf = _ArrolioBuffer()
+    code = lib.arrolio_idml_frame_export(_encode(frame_json), ctypes.byref(buf))
+    _check(lib, code)
+    return _take_buffer(lib, buf)
+
+
+def idml_frame_pdf(data: bytes) -> bytes:
+    """Renders an IDML package through the frame layout pipeline to PDF."""
+    lib = _load()
+    raw = bytes(data)
+    buf = _ArrolioBuffer()
+    code = lib.arrolio_idml_frame_pdf(raw, len(raw), ctypes.byref(buf))
+    _check(lib, code)
+    return _take_buffer(lib, buf)
+
+
+def idml_frame_roundtrip(frame_json: str) -> str:
+    """Round-trips frame document JSON through IDML and returns canonical JSON."""
+    return idml_frame_json(idml_frame_export(frame_json))
 
 
 def layout_many(
