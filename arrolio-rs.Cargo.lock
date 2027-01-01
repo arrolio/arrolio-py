@@ -74,7 +74,7 @@ dependencies = [
 
 [[package]]
 name = "arrolio"
-version = "0.1.19"
+version = "0.1.29"
 dependencies = [
  "console_error_panic_hook",
  "eikogram-pdf",
@@ -96,7 +96,7 @@ dependencies = [
 
 [[package]]
 name = "arrolio-ffi"
-version = "0.1.19"
+version = "0.1.29"
 dependencies = [
  "arrolio",
  "serde_json",
@@ -1114,9 +1114,9 @@ checksum = "20870f649af7073d53e38067b2a84312175d56ea15217e1b15bc83506ec50afb"
 
 [[package]]
 name = "leptris"
-version = "1.10.13"
+version = "1.10.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d4f3089ded547365bff62aa3a2a77b2c57292eae940cc8158d1ab795c07b6080"
+checksum = "fcdfc83cd49196e1b19e8de7c6dfc0da0e51a278136319b6dd18c9acc8f4f959"
 dependencies = [
  "cc",
  "js-sys",
@@ -1162,9 +1162,9 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "magnus"
-version = "0.9.4"
+version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "3c5f2dd2017d172e2fde9969a35f10f1374a4dd79b37a17f1847f83201883de7"
+checksum = "f5cb4c6226d714965aed0d021568f881258209b3002ee86a4ef362aebb0518e0"
 dependencies = [
  "magnus-macros",
  "rb-sys",
@@ -1323,9 +1323,9 @@ dependencies = [
 
 [[package]]
 name = "parsanol"
-version = "1.8.21"
+version = "1.8.26"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7aaf8cd4f78ca925b8ac8c7c05b5f67b3bb0da8b9e2477ede5598a3701a79722"
+checksum = "48ab45dcadfbc62f7914a0c8a7f3b06dd5e0d73791a8ca1eef0e1959dddd840d"
 dependencies = [
  "ahash",
  "getrandom 0.3.4",
@@ -1343,9 +1343,9 @@ dependencies = [
 
 [[package]]
 name = "parsanol-derive"
-version = "1.8.21"
+version = "1.8.26"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9c48c94c32e68f81811fa767261ca6f5406d33815943a21f5b6cb5f055dc891a"
+checksum = "eef97046b1d912be34b055d8380751e5ee211b73047778bbbaac00daa93ee5d3"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -1394,9 +1394,9 @@ dependencies = [
 
 [[package]]
 name = "proc-macro2"
-version = "1.0.107"
+version = "1.0.112"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9"
+checksum = "98498feb02bb59e43915480cf71e8e2f2fa2e787c29705f563aab7b4a7916263"
 dependencies = [
  "unicode-ident",
 ]
@@ -2394,9 +2394,9 @@ checksum = "3ad82d2a33cdc9674dc7465672f271e096168fcdbe0f799d9e6db8c5892679dc"
 
 [[package]]
 name = "yeptris"
-version = "0.6.119"
+version = "0.6.120"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bca95d5e5f842a6d3a02dabc17578b0fafdfac9da7bc927eceb8c422d8d40bec"
+checksum = "57135dbdbe17241847b757ff451cde529d5766b3ab660dd67828650555824348"
 dependencies = [
  "cc",
  "serde",
