@@ -39,7 +39,20 @@ byte-identical to the single-document calls; a failing document raises
 Entry points: `layout_json`, `pps_json`, `diagnostics_json`,
 `content_json`, `render_pdf`, `render_svg_pages`, `render_html`,
 `render_epub`, `layout_many`, `render_many`, `validate_json`,
-`detect_dialect`, `format_model_language`, `compile_css`, `engine_version`.
+`detect_dialect`, `format_model_language`, `compile_css`, `engine_version`,
+`layout_stream_events`, `layout_stream_pdf`, `render_fo_pdf`,
+`render_fo_pdf_report`, `idml_frame_json`, `idml_frame_export`,
+`idml_frame_pdf`, `idml_frame_roundtrip`.
+
+Wave-2 bindings: `arrolio.layout_stream_events` / `layout_stream_pdf` drive
+the `arrolio.layout_stream` v1 FlowEvent/PageEvent JSON Lines protocol;
+`arrolio.render_fo_pdf` / `render_fo_pdf_report` compile XSL-FO 1.1 directly
+to PDF in pure Rust with `base_dir`, `font_dirs`, `font_paths`, `profile`,
+`icc_profile_path`, `output_condition`, `metadata_date` and
+`emit_layout_stream` options; `arrolio.idml_frame_json` /
+`idml_frame_export` / `idml_frame_pdf` / `idml_frame_roundtrip` map IDML
+packages to and from the typed frame document model and render through frame
+layout.
 
 2027 conformance surface: `ConformanceProfile` / `conformance_profiles()` enumerate
 the PDF/A-4, PDF/UA-2 and WTPDF profiles accepted by `conformance=`;
