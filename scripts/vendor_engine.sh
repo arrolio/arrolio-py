@@ -164,6 +164,24 @@ static inline uint64_t yep_le64(uint64_t v) {
     text = text.replace(needle, helper, 1)
 port.write_text(text)
 
+# yeptris >= 0.6.126 added ABI-pinned offsets for YeptrisJmesValue
+# (i64_ at 8, f64_ at 16, str_ at 24). Those offsets hold under the
+# LP64 and wasm32 layouts, but 32-bit x86 aligns 64-bit integers to
+# 4 bytes (offsets 4, 12, 20), so the const asserts abort the build.
+# Keep the checks on 64-bit hosts and skip them on 32-bit hosts where
+# the header's layout follows the platform alignment.
+ffi = root / "src/ffi.rs"
+text = ffi.read_text()
+for field, offset in (("i64_", "8"), ("f64_", "16"), ("str_", "24")):
+    old_assert = (
+        f"const _: () = assert!(std::mem::offset_of!(YeptrisJmesValue, "
+        f"{field}) == {offset});"
+    )
+    guarded = f'#[cfg(target_pointer_width = "64")]\n{old_assert}'
+    if old_assert in text and guarded not in text:
+        text = text.replace(old_assert, guarded)
+ffi.write_text(text)
+
 for rel in ("vendor/yeptris/src/yeptris/common/simd_text_scalar.c",
             "vendor/yeptris/src/yeptris/dom/ytape.c"):
     p = root / rel

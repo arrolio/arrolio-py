@@ -41,7 +41,8 @@ Entry points: `layout_json`, `pps_json`, `diagnostics_json`,
 `render_epub`, `layout_many`, `render_many`, `validate_json`,
 `detect_dialect`, `format_model_language`, `compile_css`, `engine_version`,
 `layout_stream_events`, `layout_stream_pdf`, `render_fo_pdf`,
-`render_fo_pdf_report`, `idml_frame_json`, `idml_frame_export`,
+`render_fo_pdf_report`, `xslt_transform`, `render_xslt_pdf`,
+`render_xslt_pdf_report`, `idml_frame_json`, `idml_frame_export`,
 `idml_frame_pdf`, `idml_frame_roundtrip`.
 
 Wave-2 bindings: `arrolio.layout_stream_events` / `layout_stream_pdf` drive
@@ -52,7 +53,10 @@ to PDF in pure Rust with `base_dir`, `font_dirs`, `font_paths`, `profile`,
 `emit_layout_stream` options; `arrolio.idml_frame_json` /
 `idml_frame_export` / `idml_frame_pdf` / `idml_frame_roundtrip` map IDML
 packages to and from the typed frame document model and render through frame
-layout.
+layout; `arrolio.xslt_transform` runs an XSLT 1.0 stylesheet with moxml/leptris
+(Java-free `xalan:`/Metanorma helper shim, top-level `params`) and
+`arrolio.render_xslt_pdf` / `render_xslt_pdf_report` chain the transform into
+the pure-Rust XSL-FO -> PDF pipeline with the same options as `render_fo_pdf`.
 
 2027 conformance surface: `ConformanceProfile` / `conformance_profiles()` enumerate
 the PDF/A-4, PDF/UA-2 and WTPDF profiles accepted by `conformance=`;
