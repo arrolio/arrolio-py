@@ -1,4 +1,4 @@
-"""SOTA 2027 typed surface and provenance verification tests."""
+"""2027 typed surface and provenance verification tests."""
 
 from __future__ import annotations
 

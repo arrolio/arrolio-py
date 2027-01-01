@@ -1,4 +1,4 @@
-"""Typed value objects for the SOTA 2027 Arrolio surface."""
+"""Typed value objects for the 2027 Arrolio surface."""
 
 from __future__ import annotations
 
