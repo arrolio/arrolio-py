@@ -41,7 +41,7 @@ Entry points: `layout_json`, `pps_json`, `diagnostics_json`,
 `render_epub`, `layout_many`, `render_many`, `validate_json`,
 `detect_dialect`, `format_model_language`, `compile_css`, `engine_version`.
 
-SOTA 2027 surface: `ConformanceProfile` / `conformance_profiles()` enumerate
+2027 conformance surface: `ConformanceProfile` / `conformance_profiles()` enumerate
 the PDF/A-4, PDF/UA-2 and WTPDF profiles accepted by `conformance=`;
 `Diagnostic` / `DiagnosticsReport` provide typed diagnostics;
 `extract_manifest()` and `verify_provenance()` read and verify the embedded
