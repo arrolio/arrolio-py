@@ -141,6 +141,11 @@ _FO_FUNCTIONS = (
     "arrolio_render_fo_pdf",
     "arrolio_render_fo_pdf_report",
 )
+_XSLT_TRANSFORM_FUNCTIONS = ("arrolio_xslt_transform",)
+_XSLT_PDF_FUNCTIONS = (
+    "arrolio_render_xslt_pdf",
+    "arrolio_render_xslt_pdf_report",
+)
 _TEXT_FUNCTIONS = (
     "arrolio_validate_json",
     "arrolio_detect_dialect",
@@ -229,6 +234,25 @@ def _load() -> ctypes.CDLL:
     for name in _FO_FUNCTIONS:
         fn = getattr(lib, name)
         fn.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_char_p,
+            ctypes.POINTER(_ArrolioBuffer),
+        ]
+        fn.restype = ctypes.c_int
+    for name in _XSLT_TRANSFORM_FUNCTIONS:
+        fn = getattr(lib, name)
+        fn.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_char_p,
+            ctypes.c_char_p,
+            ctypes.POINTER(_ArrolioBuffer),
+        ]
+        fn.restype = ctypes.c_int
+    for name in _XSLT_PDF_FUNCTIONS:
+        fn = getattr(lib, name)
+        fn.argtypes = [
+            ctypes.c_char_p,
+            ctypes.c_char_p,
             ctypes.c_char_p,
             ctypes.c_char_p,
             ctypes.POINTER(_ArrolioBuffer),
@@ -806,6 +830,113 @@ def render_fo_pdf_report(
     buf = _ArrolioBuffer()
     code = lib.arrolio_render_fo_pdf_report(
         _encode(fo_xml),
+        _fo_payload(
+            base_dir=base_dir,
+            font_dirs=font_dirs,
+            font_paths=font_paths,
+            page_master=page_master,
+            metadata=metadata,
+            profile=profile,
+            icc_profile_path=icc_profile_path,
+            output_condition=output_condition,
+            metadata_date=metadata_date,
+            emit_layout_stream=emit_layout_stream,
+        ),
+        ctypes.byref(buf),
+    )
+    _check(lib, code)
+    return _take_buffer(lib, buf).decode("utf-8")
+
+
+def _xslt_params_json(params: Mapping[str, Any] | None) -> bytes | None:
+    if not params:
+        return None
+    payload = {str(name): str(value) for name, value in params.items()}
+    return _encode(json.dumps(payload))
+
+
+def xslt_transform(
+    xml: str,
+    stylesheet: str,
+    params: Mapping[str, Any] | None = None,
+) -> str:
+    """Transforms XML with an XSLT stylesheet and returns the FO output."""
+    lib = _load()
+    buf = _ArrolioBuffer()
+    code = lib.arrolio_xslt_transform(
+        _encode(xml),
+        _encode(stylesheet),
+        _xslt_params_json(params),
+        ctypes.byref(buf),
+    )
+    _check(lib, code)
+    return _take_buffer(lib, buf).decode("utf-8")
+
+
+def render_xslt_pdf(
+    xml: str,
+    stylesheet: str,
+    *,
+    params: Mapping[str, Any] | None = None,
+    base_dir: StrPath | None = None,
+    font_dirs: Iterable[StrPath] = (),
+    font_paths: Mapping[str, StrPath] | None = None,
+    page_master: str | None = None,
+    metadata: MetadataArg | None = None,
+    profile: str | None = None,
+    icc_profile_path: StrPath | None = None,
+    output_condition: str | None = None,
+    metadata_date: str | None = None,
+    emit_layout_stream: bool = False,
+) -> bytes:
+    """Transforms XML through XSLT -> XSL-FO -> PDF in pure Rust (no JVM)."""
+    lib = _load()
+    buf = _ArrolioBuffer()
+    code = lib.arrolio_render_xslt_pdf(
+        _encode(xml),
+        _encode(stylesheet),
+        _xslt_params_json(params),
+        _fo_payload(
+            base_dir=base_dir,
+            font_dirs=font_dirs,
+            font_paths=font_paths,
+            page_master=page_master,
+            metadata=metadata,
+            profile=profile,
+            icc_profile_path=icc_profile_path,
+            output_condition=output_condition,
+            metadata_date=metadata_date,
+            emit_layout_stream=emit_layout_stream,
+        ),
+        ctypes.byref(buf),
+    )
+    _check(lib, code)
+    return _take_buffer(lib, buf)
+
+
+def render_xslt_pdf_report(
+    xml: str,
+    stylesheet: str,
+    *,
+    params: Mapping[str, Any] | None = None,
+    base_dir: StrPath | None = None,
+    font_dirs: Iterable[StrPath] = (),
+    font_paths: Mapping[str, StrPath] | None = None,
+    page_master: str | None = None,
+    metadata: MetadataArg | None = None,
+    profile: str | None = None,
+    icc_profile_path: StrPath | None = None,
+    output_condition: str | None = None,
+    metadata_date: str | None = None,
+    emit_layout_stream: bool = False,
+) -> str:
+    """Transforms XML through XSLT -> FO -> PDF and returns the JSON report."""
+    lib = _load()
+    buf = _ArrolioBuffer()
+    code = lib.arrolio_render_xslt_pdf_report(
+        _encode(xml),
+        _encode(stylesheet),
+        _xslt_params_json(params),
         _fo_payload(
             base_dir=base_dir,
             font_dirs=font_dirs,

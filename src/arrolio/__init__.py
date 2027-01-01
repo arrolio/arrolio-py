@@ -46,7 +46,10 @@ from ._ffi import (
     render_pdf,
     render_svg_pages,
     render_webpub,
+    render_xslt_pdf,
+    render_xslt_pdf_report,
     validate_json,
+    xslt_transform,
 )
 from .provenance import ProvenanceError, extract_manifest, verify_provenance
 from .types import (
@@ -96,7 +99,10 @@ __all__ = [
     "render_pdf",
     "render_svg_pages",
     "render_webpub",
+    "render_xslt_pdf",
+    "render_xslt_pdf_report",
     "validate_json",
+    "xslt_transform",
     "ConformanceProfile",
     "Diagnostic",
     "DiagnosticsReport",
